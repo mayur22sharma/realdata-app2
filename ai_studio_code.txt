@@ -1,0 +1,62 @@
+import React, { Suspense, lazy, useState, useEffect } from 'react';
+import { HashRouter, Routes, Route, Navigate } from 'react-router-dom';
+import Navigation from './components/Navigation';
+import { WifiOff } from 'lucide-react';
+
+const Dashboard = lazy(() => import('./pages/Dashboard'));
+const StockDetail = lazy(() => import('./pages/StockDetail'));
+const Advisor = lazy(() => import('./pages/Advisor'));
+
+const LoadingFallback = () => (
+  <div className="flex items-center justify-center min-h-[50vh]">
+    <div className="w-8 h-8 border-2 border-brand-primary border-t-transparent rounded-full animate-spin"></div>
+  </div>
+);
+
+const App: React.FC = () => {
+  const [isOnline, setIsOnline] = useState(navigator.onLine);
+
+  useEffect(() => {
+    const handleOnline = () => setIsOnline(true);
+    const handleOffline = () => setIsOnline(false);
+    window.addEventListener('online', handleOnline);
+    window.addEventListener('offline', handleOffline);
+    return () => {
+      window.removeEventListener('online', handleOnline);
+      window.removeEventListener('offline', handleOffline);
+    };
+  }, []);
+
+  return (
+    <HashRouter>
+      <div className="min-h-screen bg-brand-dark text-white flex flex-col font-sans selection:bg-brand-primary/30 relative overflow-hidden">
+        <div className="fixed inset-0 -z-10 overflow-hidden pointer-events-none">
+          <div className="absolute top-[-10%] left-[-10%] w-[40vw] h-[40vw] bg-brand-primary/20 rounded-full blur-[100px] animate-blob opacity-30 mix-blend-screen"></div>
+          <div className="absolute top-[10%] right-[-10%] w-[35vw] h-[35vw] bg-brand-accent/20 rounded-full blur-[100px] animate-blob animation-delay-2000 opacity-30 mix-blend-screen"></div>
+          <div className="absolute bottom-[-20%] left-[20%] w-[50vw] h-[50vw] bg-indigo-500/10 rounded-full blur-[120px] animate-blob animation-delay-4000 opacity-30 mix-blend-screen"></div>
+        </div>
+
+        {!isOnline && (
+          <div className="bg-brand-danger/90 backdrop-blur-md text-white px-4 py-2 text-center text-sm font-medium flex items-center justify-center gap-2 sticky top-0 z-[60] animate-fade-in-up">
+            <WifiOff size={16} />
+            <span>You are currently offline. Live data features may be unavailable.</span>
+          </div>
+        )}
+
+        <Navigation />
+        
+        <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 relative z-10">
+          <Suspense fallback={<LoadingFallback />}>
+            <Routes>
+              <Route path="/" element={<Dashboard />} />
+              <Route path="/stock/:symbol" element={<StockDetail />} />
+              <Route path="/advisor" element={<Advisor />} />
+              <Route path="*" element={<Navigate to="/" replace />} />
+            </Routes>
+          </Suspense>
+        </main>
+      </div>
+    </HashRouter>
+  );
+};
+export default App;
